@@ -2,7 +2,6 @@ package com.lautarorisso.blogging_platform_api.dto;
 
 import java.util.Set;
 
-import com.lautarorisso.blogging_platform_api.model.TagEntity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -16,5 +15,5 @@ public class PostRequest {
     private String content;
     @NotBlank
     private String category;
-    private Set<TagEntity> tags;
+    private Set<String> tags;
 }
