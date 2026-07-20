@@ -71,7 +71,6 @@ public class PostServiceTest {
     }
 
     @Test
-    @SuppressWarnings("null")
     void testGetAllPostsWithTerm() {
         Pageable pageable = PageRequest.of(0, 10);
         String term = "test";
@@ -92,7 +91,6 @@ public class PostServiceTest {
     }
 
     @Test
-    @SuppressWarnings("null")
     void testGetAllPosts() {
         Pageable pageable = PageRequest.of(0, 10);
         PageImpl<PostEntity> postPage = new PageImpl<>(List.of(post1, post2), pageable, 2);
@@ -141,31 +139,33 @@ public class PostServiceTest {
     @Test
     void testCreatePostSuccessfully() {
         PostEntity newPost = new PostEntity(null, "New Title", "New Content", "New Category", null, null, null,
-                lautaro);
+                null);
 
-        when(postRepository.save(newPost))
+        when(userRepository.findByUsername("LautaroTest")).thenReturn(Optional.of(lautaro));
+        when(postRepository.save(any(PostEntity.class)))
                 .thenReturn(new PostEntity(3L, "New Title", "New Content", "New Category", null, null, null, lautaro));
 
-        PostEntity result = postService.createPost(newPost);
+        PostEntity result = postService.createPost(newPost, "LautaroTest");
 
         assertNotNull(result);
         assertEquals(3L, result.getId());
         assertEquals("New Title", result.getTitle());
         assertEquals("New Content", result.getContent());
         assertEquals("New Category", result.getCategory());
+        assertEquals(lautaro, result.getAuthor());
 
-        verify(postRepository, times(1)).save(newPost);
+        verify(userRepository, times(1)).findByUsername("LautaroTest");
+        verify(postRepository, times(1)).save(any(PostEntity.class));
     }
 
     @Test
-    @SuppressWarnings("null")
     void testUpdatePostSuccessfully() {
         Long id = 1L;
         PostRequest request = new PostRequest();
         request.setTitle("Updated Title");
         request.setContent("Updated Content");
         request.setCategory("Updated Category");
-        request.setTags(null);
+        request.setTags(new HashSet<>());
 
         when(postRepository.findById(id)).thenReturn(Optional.of(post1));
         when(userRepository.findByUsername("LautaroTest")).thenReturn(Optional.of(lautaro));
@@ -184,14 +184,13 @@ public class PostServiceTest {
     }
 
     @Test
-    @SuppressWarnings("null")
     void testUpdatePostForbidden() {
         Long id = 1L;
         PostRequest request = new PostRequest();
         request.setTitle("Updated Title");
         request.setContent("Updated Content");
         request.setCategory("Updated Category");
-        request.setTags(null);
+        request.setTags(new HashSet<>());
 
         when(postRepository.findById(id)).thenReturn(Optional.of(post1));
         when(userRepository.findByUsername("RegularUser")).thenReturn(Optional.of(regularUser));
@@ -206,14 +205,13 @@ public class PostServiceTest {
     }
 
     @Test
-    @SuppressWarnings("null")
     void testUpdatePostUserNotFound() {
         Long id = 1L;
         PostRequest request = new PostRequest();
         request.setTitle("Updated Title");
         request.setContent("Updated Content");
         request.setCategory("Updated Category");
-        request.setTags(null);
+        request.setTags(new HashSet<>());
 
         when(postRepository.findById(id)).thenReturn(Optional.of(post1));
         when(userRepository.findByUsername("NonExistentUser")).thenReturn(Optional.empty());
