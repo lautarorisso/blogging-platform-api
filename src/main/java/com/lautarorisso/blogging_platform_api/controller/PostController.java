@@ -72,8 +72,10 @@ public class PostController {
     @ApiResponse(responseCode = "403", description = "Forbidden - not authorized to create posts", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping
     @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<PostResponse> createPost(@Valid @RequestBody PostRequest request) {
-        PostEntity saved = postService.createPost(PostMapper.toEntity(request));
+    public ResponseEntity<PostResponse> createPost(@Valid @RequestBody PostRequest request,
+            Authentication authentication) {
+        PostEntity post = PostMapper.toEntity(request);
+        PostEntity saved = postService.createPost(post, authentication.getPrincipal().toString());
         return ResponseEntity.status(HttpStatus.CREATED).body(PostMapper.toPostResponse(saved));
     }
 
@@ -86,8 +88,8 @@ public class PostController {
     @ApiResponse(responseCode = "404", description = "Post not found", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('USER') OR hasRole('ADMIN')")
-    public ResponseEntity<PostResponse> updatePost(@Valid @PathVariable @NonNull Long id,
-            @RequestBody PostRequest request,
+    public ResponseEntity<PostResponse> updatePost(@PathVariable @NonNull Long id,
+            @Valid @RequestBody PostRequest request,
             Authentication authentication) {
         PostEntity updated = postService.updatePost(id, request, authentication.getPrincipal().toString());
         return ResponseEntity.ok(PostMapper.toPostResponse(updated));
@@ -100,7 +102,7 @@ public class PostController {
     @ApiResponse(responseCode = "404", description = "Post not found", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('USER') OR hasRole('ADMIN')")
-    public ResponseEntity<Void> deletePost(@Valid @PathVariable @NonNull Long id, Authentication authentication) {
+    public ResponseEntity<Void> deletePost(@PathVariable @NonNull Long id, Authentication authentication) {
         postService.deletePost(id, authentication.getPrincipal().toString());
         return ResponseEntity.noContent().build();
     }

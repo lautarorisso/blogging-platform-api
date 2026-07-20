@@ -1,9 +1,15 @@
 package com.lautarorisso.blogging_platform_api.service;
 
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.lautarorisso.blogging_platform_api.dto.PageResponse;
 import com.lautarorisso.blogging_platform_api.dto.PostRequest;
@@ -14,8 +20,10 @@ import com.lautarorisso.blogging_platform_api.exception.UserNotFoundException;
 import com.lautarorisso.blogging_platform_api.mapper.PageMapper;
 import com.lautarorisso.blogging_platform_api.mapper.PostMapper;
 import com.lautarorisso.blogging_platform_api.model.PostEntity;
+import com.lautarorisso.blogging_platform_api.model.TagEntity;
 import com.lautarorisso.blogging_platform_api.model.UserEntity;
 import com.lautarorisso.blogging_platform_api.repository.PostRepository;
+import com.lautarorisso.blogging_platform_api.repository.TagRepository;
 import com.lautarorisso.blogging_platform_api.repository.UserRepository;
 import com.lautarorisso.blogging_platform_api.security.Role;
 
@@ -25,9 +33,11 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class PostService {
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final TagRepository tagRepository;
     private final PageMapper pageMapper;
 
     public PageResponse<PostResponse> getAllPosts(@NonNull Pageable pageable, String term) {
@@ -45,11 +55,25 @@ public class PostService {
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "id", id));
     }
 
-    public PostEntity createPost(PostEntity post) {
+    @Transactional
+    public PostEntity createPost(PostEntity post, String username) {
         log.info("Creating post with title: {}", post.getTitle());
+        UserEntity author = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UserNotFoundException(username));
+        post.setAuthor(author);
+        post.setCreatedAt(LocalDateTime.now());
+        post.setUpdatedAt(LocalDateTime.now());
+        if (post.getTags() != null && !post.getTags().isEmpty()) {
+            Set<TagEntity> resolvedTags = post.getTags().stream()
+                    .map(tag -> tagRepository.findByName(tag.getName())
+                            .orElseGet(() -> tagRepository.save(tag)))
+                    .collect(Collectors.toSet());
+            post.setTags(resolvedTags);
+        }
         return postRepository.save(post);
     }
 
+    @Transactional
     public PostEntity updatePost(@NonNull Long id, PostRequest request, String username) {
         log.info("Updating post with id: {}", id);
         PostEntity post = getPostById(id);
@@ -61,10 +85,24 @@ public class PostService {
         post.setTitle(request.getTitle());
         post.setContent(request.getContent());
         post.setCategory(request.getCategory());
-        post.setTags(request.getTags());
+        if (request.getTags() != null) {
+            Set<TagEntity> tags = request.getTags().stream()
+                    .map(name -> tagRepository.findByName(name)
+                            .orElseGet(() -> {
+                                TagEntity t = new TagEntity();
+                                t.setName(name);
+                                return tagRepository.save(t);
+                            }))
+                    .collect(Collectors.toSet());
+            post.setTags(tags);
+        } else {
+            post.setTags(new HashSet<>());
+        }
+        post.setUpdatedAt(LocalDateTime.now());
         return postRepository.save(post);
     }
 
+    @Transactional
     public void deletePost(@NonNull Long id, String username) {
         log.info("Deleting post with id: {}", id);
         PostEntity post = getPostById(id);

@@ -1,7 +1,9 @@
 package com.lautarorisso.blogging_platform_api.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -10,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.lautarorisso.blogging_platform_api.dto.AuthResponse;
 import com.lautarorisso.blogging_platform_api.dto.LoginRequest;
@@ -34,6 +37,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final UserDetailsServiceImpl userDetailsService;
 
+    @Transactional
     public AuthResponse register(RegisterRequest request) {
         log.info("Register attempt for username: {}", request.username());
         String username = request.username();
@@ -45,7 +49,12 @@ public class AuthService {
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(password));
         user.setRole(Role.USER);
-        userRepository.save(user);
+        user.setCreatedAt(LocalDateTime.now());
+        try {
+            userRepository.save(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new UsernameAlreadyExistsException(username);
+        }
 
         List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(user.getRole().name()));
 
