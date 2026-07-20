@@ -1,6 +1,5 @@
 package com.lautarorisso.blogging_platform_api.service;
 
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -61,8 +60,6 @@ public class PostService {
         UserEntity author = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
         post.setAuthor(author);
-        post.setCreatedAt(LocalDateTime.now());
-        post.setUpdatedAt(LocalDateTime.now());
         if (post.getTags() != null && !post.getTags().isEmpty()) {
             Set<TagEntity> resolvedTags = post.getTags().stream()
                     .map(tag -> tagRepository.findByName(tag.getName())
@@ -95,10 +92,7 @@ public class PostService {
                             }))
                     .collect(Collectors.toSet());
             post.setTags(tags);
-        } else {
-            post.setTags(new HashSet<>());
         }
-        post.setUpdatedAt(LocalDateTime.now());
         return postRepository.save(post);
     }
 

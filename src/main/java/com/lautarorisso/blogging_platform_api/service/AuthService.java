@@ -1,6 +1,5 @@
 package com.lautarorisso.blogging_platform_api.service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -49,7 +48,6 @@ public class AuthService {
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(password));
         user.setRole(Role.USER);
-        user.setCreatedAt(LocalDateTime.now());
         try {
             userRepository.save(user);
         } catch (DataIntegrityViolationException e) {
