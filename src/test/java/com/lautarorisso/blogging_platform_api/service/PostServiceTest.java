@@ -61,8 +61,8 @@ public class PostServiceTest {
     @BeforeEach
     void setUp() {
         Role ADMIN = Role.ADMIN;
-        lautaro = new UserEntity(1L, "LautaroTest", "password", ADMIN, null);
-        regularUser = new UserEntity(2L, "RegularUser", "password", Role.USER, null);
+        lautaro = new UserEntity(1L, "LautaroTest", "password", ADMIN, null, null);
+        regularUser = new UserEntity(2L, "RegularUser", "password", Role.USER, null, null);
         post1 = new PostEntity(1L, "Test Title", "Test Content", "Test Category", null, PostStatus.PUBLISHED, null, null, lautaro);
         post1.setTags(new HashSet<>());
         post2 = new PostEntity(2L, "Title 2", "Content 2", "Category 2", null, PostStatus.PUBLISHED, null, null, lautaro);
