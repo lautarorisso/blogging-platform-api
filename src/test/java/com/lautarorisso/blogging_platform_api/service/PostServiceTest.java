@@ -33,6 +33,7 @@ import com.lautarorisso.blogging_platform_api.exception.UserNotFoundException;
 import com.lautarorisso.blogging_platform_api.mapper.PageMapper;
 import com.lautarorisso.blogging_platform_api.mapper.PostMapper;
 import com.lautarorisso.blogging_platform_api.model.PostEntity;
+import com.lautarorisso.blogging_platform_api.model.PostStatus;
 import com.lautarorisso.blogging_platform_api.model.UserEntity;
 import com.lautarorisso.blogging_platform_api.repository.PostRepository;
 import com.lautarorisso.blogging_platform_api.repository.UserRepository;
@@ -62,9 +63,9 @@ public class PostServiceTest {
         Role ADMIN = Role.ADMIN;
         lautaro = new UserEntity(1L, "LautaroTest", "password", ADMIN, null);
         regularUser = new UserEntity(2L, "RegularUser", "password", Role.USER, null);
-        post1 = new PostEntity(1L, "Test Title", "Test Content", "Test Category", null, null, null, lautaro);
+        post1 = new PostEntity(1L, "Test Title", "Test Content", "Test Category", null, PostStatus.PUBLISHED, null, null, lautaro);
         post1.setTags(new HashSet<>());
-        post2 = new PostEntity(2L, "Title 2", "Content 2", "Category 2", null, null, null, lautaro);
+        post2 = new PostEntity(2L, "Title 2", "Content 2", "Category 2", null, PostStatus.PUBLISHED, null, null, lautaro);
         post2.setTags(new HashSet<>());
         postResponse1 = PostMapper.toPostResponse(post1);
         postResponse2 = PostMapper.toPostResponse(post2);
@@ -76,12 +77,13 @@ public class PostServiceTest {
         String term = "test";
         PageImpl<PostEntity> postPage = new PageImpl<>(List.of(post1), pageable, 1);
 
+        when(userRepository.findByUsername("LautaroTest")).thenReturn(Optional.of(lautaro));
         when(postRepository.findByTitleContainingIgnoreCase(term, pageable))
                 .thenReturn(postPage);
         when(pageMapper.toPageResponse(any(), any()))
                 .thenReturn(new PageResponse<>(List.of(postResponse1), 1, 1, 0, 10));
 
-        PageResponse<PostResponse> result = postService.getAllPosts(pageable, term);
+        PageResponse<PostResponse> result = postService.getAllPosts(pageable, term, "LautaroTest");
 
         assertNotNull(result);
         assertEquals(postResponse1, result.getContent().get(0));
@@ -95,11 +97,12 @@ public class PostServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
         PageImpl<PostEntity> postPage = new PageImpl<>(List.of(post1, post2), pageable, 2);
 
+        when(userRepository.findByUsername("LautaroTest")).thenReturn(Optional.of(lautaro));
         when(postRepository.findAll(pageable)).thenReturn(postPage);
         when(pageMapper.toPageResponse(any(), any()))
                 .thenReturn(new PageResponse<>(List.of(postResponse1, postResponse2), 2, 1, 0, 10));
 
-        PageResponse<PostResponse> result = postService.getAllPosts(pageable, null);
+        PageResponse<PostResponse> result = postService.getAllPosts(pageable, null, "LautaroTest");
 
         assertNotNull(result);
         assertEquals(List.of(postResponse1, postResponse2), result.getContent());
@@ -138,12 +141,12 @@ public class PostServiceTest {
 
     @Test
     void testCreatePostSuccessfully() {
-        PostEntity newPost = new PostEntity(null, "New Title", "New Content", "New Category", null, null, null,
+        PostEntity newPost = new PostEntity(null, "New Title", "New Content", "New Category", null, PostStatus.PUBLISHED, null, null,
                 null);
 
         when(userRepository.findByUsername("LautaroTest")).thenReturn(Optional.of(lautaro));
         when(postRepository.save(any(PostEntity.class)))
-                .thenReturn(new PostEntity(3L, "New Title", "New Content", "New Category", null, null, null, lautaro));
+                .thenReturn(new PostEntity(3L, "New Title", "New Content", "New Category", null, PostStatus.PUBLISHED, null, null, lautaro));
 
         PostEntity result = postService.createPost(newPost, "LautaroTest");
 

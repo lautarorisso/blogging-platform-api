@@ -19,6 +19,7 @@ import com.lautarorisso.blogging_platform_api.exception.UserNotFoundException;
 import com.lautarorisso.blogging_platform_api.mapper.PageMapper;
 import com.lautarorisso.blogging_platform_api.mapper.PostMapper;
 import com.lautarorisso.blogging_platform_api.model.PostEntity;
+import com.lautarorisso.blogging_platform_api.model.PostStatus;
 import com.lautarorisso.blogging_platform_api.model.TagEntity;
 import com.lautarorisso.blogging_platform_api.model.UserEntity;
 import com.lautarorisso.blogging_platform_api.repository.PostRepository;
@@ -39,12 +40,27 @@ public class PostService {
     private final TagRepository tagRepository;
     private final PageMapper pageMapper;
 
-    public PageResponse<PostResponse> getAllPosts(@NonNull Pageable pageable, String term) {
+    public PageResponse<PostResponse> getAllPosts(@NonNull Pageable pageable, String term, String username) {
         Page<PostEntity> postPage;
-        if (term == null || term.isBlank()) {
-            postPage = postRepository.findAll(pageable);
+        boolean isAdmin = false;
+        if (username != null) {
+            UserEntity user = userRepository.findByUsername(username).orElse(null);
+            if (user != null && user.getRole() == Role.ADMIN) {
+                isAdmin = true;
+            }
+        }
+        if (isAdmin) {
+            if (term == null || term.isBlank()) {
+                postPage = postRepository.findAll(pageable);
+            } else {
+                postPage = postRepository.findByTitleContainingIgnoreCase(term, pageable);
+            }
         } else {
-            postPage = postRepository.findByTitleContainingIgnoreCase(term, pageable);
+            if (term == null || term.isBlank()) {
+                postPage = postRepository.findByStatus(PostStatus.PUBLISHED, pageable);
+            } else {
+                postPage = postRepository.findByTitleContainingIgnoreCaseAndStatus(term, PostStatus.PUBLISHED, pageable);
+            }
         }
         return pageMapper.toPageResponse(postPage, PostMapper::toPostResponse);
     }
@@ -52,6 +68,22 @@ public class PostService {
     public PostEntity getPostById(@NonNull Long id) {
         return postRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "id", id));
+    }
+
+    public PostEntity getPostByIdForUser(@NonNull Long id, String username) {
+        PostEntity post = getPostById(id);
+        if (post.getStatus() == PostStatus.PUBLISHED) {
+            return post;
+        }
+        if (username == null) {
+            throw new ForbiddenException("This post is not publicly available");
+        }
+        UserEntity user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UserNotFoundException(username));
+        if (post.getAuthor().getId().equals(user.getId()) || user.getRole() == Role.ADMIN) {
+            return post;
+        }
+        throw new ForbiddenException("This post is not publicly available");
     }
 
     @Transactional
@@ -82,6 +114,9 @@ public class PostService {
         post.setTitle(request.getTitle());
         post.setContent(request.getContent());
         post.setCategory(request.getCategory());
+        if (request.getStatus() != null) {
+            post.setStatus(request.getStatus());
+        }
         if (request.getTags() != null) {
             Set<TagEntity> tags = request.getTags().stream()
                     .map(name -> tagRepository.findByName(name)

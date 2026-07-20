@@ -49,8 +49,10 @@ public class PostController {
     @PreAuthorize("permitAll()")
     public ResponseEntity<PageResponse<PostResponse>> getAllPosts(
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) @NonNull Pageable pageable,
-            @RequestParam(required = false) String term) {
-        return ResponseEntity.ok(postService.getAllPosts(pageable, term));
+            @RequestParam(required = false) String term,
+            Authentication authentication) {
+        String username = authentication != null ? authentication.getPrincipal().toString() : null;
+        return ResponseEntity.ok(postService.getAllPosts(pageable, term, username));
     }
 
     @Operation(summary = "Get post by ID", description = "Retrieves a single post by its ID", security = {}, tags = {
@@ -59,8 +61,9 @@ public class PostController {
     @ApiResponse(responseCode = "404", description = "Post not found", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{id}")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<PostResponse> getPostById(@PathVariable @NonNull Long id) {
-        PostEntity post = postService.getPostById(id);
+    public ResponseEntity<PostResponse> getPostById(@PathVariable @NonNull Long id, Authentication authentication) {
+        String username = authentication != null ? authentication.getPrincipal().toString() : null;
+        PostEntity post = postService.getPostByIdForUser(id, username);
         return ResponseEntity.ok(PostMapper.toPostResponse(post));
     }
 

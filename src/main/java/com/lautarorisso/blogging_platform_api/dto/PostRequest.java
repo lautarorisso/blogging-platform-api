@@ -2,6 +2,8 @@ package com.lautarorisso.blogging_platform_api.dto;
 
 import java.util.Set;
 
+import com.lautarorisso.blogging_platform_api.model.PostStatus;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -16,4 +18,5 @@ public class PostRequest {
     @NotBlank
     private String category;
     private Set<String> tags;
+    private PostStatus status;
 }

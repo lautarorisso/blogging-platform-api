@@ -8,6 +8,7 @@ import com.lautarorisso.blogging_platform_api.dto.PostRequest;
 import com.lautarorisso.blogging_platform_api.dto.PostResponse;
 import com.lautarorisso.blogging_platform_api.dto.UserResponse;
 import com.lautarorisso.blogging_platform_api.model.PostEntity;
+import com.lautarorisso.blogging_platform_api.model.PostStatus;
 import com.lautarorisso.blogging_platform_api.model.TagEntity;
 
 public class PostMapper {
@@ -17,6 +18,9 @@ public class PostMapper {
         post.setTitle(request.getTitle());
         post.setContent(request.getContent());
         post.setCategory(request.getCategory());
+        if (request.getStatus() != null) {
+            post.setStatus(request.getStatus());
+        }
         if (request.getTags() != null) {
             Set<TagEntity> tags = request.getTags().stream()
                     .map(name -> {
@@ -46,6 +50,7 @@ public class PostMapper {
                 .content(post.getContent())
                 .category(post.getCategory())
                 .tags(tagNames)
+                .status(post.getStatus())
                 .author(authorResponse)
                 .build();
     }
