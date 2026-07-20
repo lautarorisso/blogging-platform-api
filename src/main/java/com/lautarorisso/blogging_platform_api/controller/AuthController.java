@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.lautarorisso.blogging_platform_api.dto.AuthResponse;
 import com.lautarorisso.blogging_platform_api.dto.LoginRequest;
 import com.lautarorisso.blogging_platform_api.dto.RegisterRequest;
-import com.lautarorisso.blogging_platform_api.security.JwtService;
 import com.lautarorisso.blogging_platform_api.service.AuthService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,8 +30,7 @@ import lombok.RequiredArgsConstructor;
 @PreAuthorize("permitAll()")
 @RequiredArgsConstructor
 public class AuthController {
-    public final AuthService authService;
-    public final JwtService jwtService;
+    private final AuthService authService;
 
     @Operation(summary = "Register a new user", description = "Creates a new user account with the provided registration details", security = {}, tags = {
             "Authentication" })

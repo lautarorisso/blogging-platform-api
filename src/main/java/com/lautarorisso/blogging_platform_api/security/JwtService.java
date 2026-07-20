@@ -22,6 +22,8 @@ public class JwtService {
     private String secretKey;
     @Value("${security.jwt.user.generator}")
     private String jwtUserGenerator;
+    @Value("${security.jwt.expiration}")
+    private long jwtExpiration;
 
     public String createToken(Authentication authentication) {
         Algorithm algorithm = Algorithm.HMAC256(secretKey);
@@ -34,7 +36,7 @@ public class JwtService {
                 .withSubject(username)
                 .withClaim("roles", authorities)
                 .withIssuedAt(new Date())
-                .withExpiresAt(new Date(System.currentTimeMillis() + 1800000))
+                .withExpiresAt(new Date(System.currentTimeMillis() + jwtExpiration))
                 .withJWTId(UUID.randomUUID().toString())
                 .withNotBefore(new Date(System.currentTimeMillis()))
                 .sign(algorithm);

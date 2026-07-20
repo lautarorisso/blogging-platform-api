@@ -97,7 +97,7 @@ public class GlobalExceptionHandler {
 
         @ExceptionHandler(Exception.class)
         public ResponseEntity<ErrorResponse> handleGeneralException(Exception ex, HttpServletRequest request) {
-                log.error("An unexpected error occurred: {}", ex);
+                log.error("An unexpected error occurred", ex);
                 ErrorResponse error = new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(),
                                 "An unexpected error occurred", "INTERNAL_SERVER_ERROR", LocalDateTime.now(),
                                 request.getRequestURI());
