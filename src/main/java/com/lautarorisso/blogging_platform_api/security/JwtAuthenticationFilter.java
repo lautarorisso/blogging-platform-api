@@ -34,15 +34,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         String token = authHeader.substring(7);
-        DecodedJWT decodedJWT = jwtService.verifyToken(token);
-        String username = jwtService.extractUsername(decodedJWT);
-        String stringAuthorities = jwtService.extractClaim(decodedJWT, "roles").asString();
+        try {
+            DecodedJWT decodedJWT = jwtService.verifyToken(token);
+            String username = jwtService.extractUsername(decodedJWT);
+            String stringAuthorities = jwtService.extractClaim(decodedJWT, "roles").asString();
+            if (stringAuthorities == null || stringAuthorities.isBlank()) {
+                stringAuthorities = "";
+            }
 
-        Collection<? extends GrantedAuthority> authorities = AuthorityUtils
-                .commaSeparatedStringToAuthorityList(stringAuthorities);
-        SecurityContext context = SecurityContextHolder.getContext();
-        Authentication authentication = new UsernamePasswordAuthenticationToken(username, null, authorities);
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
+            Collection<? extends GrantedAuthority> authorities = AuthorityUtils
+                    .commaSeparatedStringToAuthorityList(stringAuthorities);
+            SecurityContext context = SecurityContextHolder.getContext();
+            Authentication authentication = new UsernamePasswordAuthenticationToken(username, null, authorities);
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
+        } catch (Exception e) {
+            // Invalid or expired token — continue without authentication
+        }
+        filterChain.doFilter(request, response);
     }
 }
