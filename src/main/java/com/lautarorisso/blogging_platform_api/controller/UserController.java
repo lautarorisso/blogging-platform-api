@@ -5,11 +5,13 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.lautarorisso.blogging_platform_api.dto.ChangePasswordRequest;
 import com.lautarorisso.blogging_platform_api.dto.UserProfileResponse;
 import com.lautarorisso.blogging_platform_api.dto.UserUpdateRequest;
 import com.lautarorisso.blogging_platform_api.service.UserService;
@@ -60,5 +62,18 @@ public class UserController {
     public ResponseEntity<Void> deleteProfile(Authentication authentication) {
         userService.deleteUser(authentication.getPrincipal().toString());
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Change password", description = "Changes the password of the currently authenticated user", tags = {
+            "User Profile" })
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Password change details", required = true, content = @Content(mediaType = "application/json", schema = @Schema(implementation = ChangePasswordRequest.class)))
+    @ApiResponse(responseCode = "200", description = "Password changed successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid request or incorrect current password", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/change-password")
+    @PreAuthorize("hasAuthority('USER') OR hasAuthority('ADMIN')")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request,
+            Authentication authentication) {
+        userService.changePassword(authentication.getPrincipal().toString(), request);
+        return ResponseEntity.ok().build();
     }
 }

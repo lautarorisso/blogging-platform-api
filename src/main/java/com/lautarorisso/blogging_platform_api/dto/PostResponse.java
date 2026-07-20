@@ -1,5 +1,6 @@
 package com.lautarorisso.blogging_platform_api.dto;
 
+import java.time.LocalDateTime;
 import java.util.Set;
 
 import com.lautarorisso.blogging_platform_api.model.PostStatus;
@@ -16,5 +17,7 @@ public class PostResponse {
     private String category;
     private Set<String> tags;
     private PostStatus status;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
     private UserResponse author;
 }

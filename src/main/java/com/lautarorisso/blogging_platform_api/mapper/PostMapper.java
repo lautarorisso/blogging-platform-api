@@ -51,6 +51,8 @@ public class PostMapper {
                 .category(post.getCategory())
                 .tags(tagNames)
                 .status(post.getStatus())
+                .createdAt(post.getCreatedAt())
+                .updatedAt(post.getUpdatedAt())
                 .author(authorResponse)
                 .build();
     }

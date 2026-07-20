@@ -1,10 +1,13 @@
 package com.lautarorisso.blogging_platform_api.service;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.lautarorisso.blogging_platform_api.dto.ChangePasswordRequest;
 import com.lautarorisso.blogging_platform_api.dto.UserProfileResponse;
 import com.lautarorisso.blogging_platform_api.dto.UserUpdateRequest;
+import com.lautarorisso.blogging_platform_api.exception.InvalidCredentialsException;
 import com.lautarorisso.blogging_platform_api.exception.UserNotFoundException;
 import com.lautarorisso.blogging_platform_api.model.UserEntity;
 import com.lautarorisso.blogging_platform_api.repository.UserRepository;
@@ -19,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public UserProfileResponse getProfile(String username) {
         UserEntity user = userRepository.findByUsername(username)
@@ -43,6 +47,18 @@ public class UserService {
         UserEntity user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
         userRepository.delete(user);
+    }
+
+    @Transactional
+    public void changePassword(String username, ChangePasswordRequest request) {
+        log.info("Changing password for user: {}", username);
+        UserEntity user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UserNotFoundException(username));
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new InvalidCredentialsException("Current password is incorrect");
+        }
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 
     private UserProfileResponse toProfileResponse(UserEntity user) {
