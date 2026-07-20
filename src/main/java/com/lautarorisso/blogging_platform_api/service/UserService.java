@@ -1,5 +1,7 @@
 package com.lautarorisso.blogging_platform_api.service;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Cacheable(value = "users", key = "#username")
     public UserProfileResponse getProfile(String username) {
         UserEntity user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
@@ -31,6 +34,7 @@ public class UserService {
     }
 
     @Transactional
+    @CacheEvict(value = "users", key = "#username")
     public UserProfileResponse updateProfile(String username, UserUpdateRequest request) {
         log.info("Updating profile for user: {}", username);
         UserEntity user = userRepository.findByUsername(username)
@@ -42,6 +46,7 @@ public class UserService {
     }
 
     @Transactional
+    @CacheEvict(value = "users", key = "#username")
     public void deleteUser(String username) {
         log.info("Deleting user: {}", username);
         UserEntity user = userRepository.findByUsername(username)
@@ -50,6 +55,7 @@ public class UserService {
     }
 
     @Transactional
+    @CacheEvict(value = "users", key = "#username")
     public void changePassword(String username, ChangePasswordRequest request) {
         log.info("Changing password for user: {}", username);
         UserEntity user = userRepository.findByUsername(username)

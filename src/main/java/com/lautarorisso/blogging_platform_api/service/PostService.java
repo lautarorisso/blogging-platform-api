@@ -4,6 +4,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.lang.NonNull;
@@ -65,6 +67,7 @@ public class PostService {
         return pageMapper.toPageResponse(postPage, PostMapper::toPostResponse);
     }
 
+    @Cacheable(value = "posts", key = "#id")
     public PostEntity getPostById(@NonNull Long id) {
         return postRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "id", id));
@@ -87,6 +90,7 @@ public class PostService {
     }
 
     @Transactional
+    @CacheEvict(value = "posts", allEntries = true)
     public PostEntity createPost(PostEntity post, String username) {
         log.info("Creating post with title: {}", post.getTitle());
         UserEntity author = userRepository.findByUsername(username)
@@ -103,6 +107,7 @@ public class PostService {
     }
 
     @Transactional
+    @CacheEvict(value = "posts", allEntries = true)
     public PostEntity updatePost(@NonNull Long id, PostRequest request, String username) {
         log.info("Updating post with id: {}", id);
         PostEntity post = getPostById(id);
@@ -132,6 +137,7 @@ public class PostService {
     }
 
     @Transactional
+    @CacheEvict(value = "posts", allEntries = true)
     public void deletePost(@NonNull Long id, String username) {
         log.info("Deleting post with id: {}", id);
         PostEntity post = getPostById(id);
