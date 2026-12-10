@@ -71,7 +71,7 @@ The API starts at `http://localhost:8080`.
 
 ### Security & Performance
 - Rate limiting: 10 req/min for auth endpoints, 100 req/min for the rest
-- CORS configuration (permissive defaults)
+- CORS limited to the configured origins (`CORS_ALLOWED_ORIGINS`)
 - Spring caching on post and user lookups
 - Request validation on all inputs
 
@@ -98,6 +98,7 @@ Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 | `JWT_SECRET` | JWT signing secret | (required) |
 | `JWT_ISSUER` | JWT issuer claim | auth-service |
 | `SERVER_PORT` | Server port | 8080 |
+| `CORS_ALLOWED_ORIGINS` | Browser origins allowed to call the API, comma-separated | http://localhost:3000,http://localhost:5173 |
 
 ---
 
