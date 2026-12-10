@@ -2,6 +2,7 @@ package com.lautarorisso.blogging_platform_api.config;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -32,6 +33,10 @@ public class SecurityConfig {
 
     private final JwtService jwtService;
 
+    /** Browser origins allowed to call the API (comma-separated, from CORS_ALLOWED_ORIGINS). Never "*". */
+    @Value("${cors.allowed-origins}")
+    private List<String> allowedOrigins;
+
     @Bean
     public RateLimitingFilter rateLimitingFilter() {
         return new RateLimitingFilter();
@@ -41,7 +46,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
         return httpSecurity
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(csrf -> csrf.disable())
+                // CSRF protection is off on purpose: the API is stateless and only reads the JWT from the
+                // Authorization header, which a browser never adds on its own to a cross-site request. There is
+                // no session or auth cookie for a forged request to ride on. Turn it back on if the token ever
+                // moves to a cookie.
+                .csrf(csrf -> csrf.disable()) // NOSONAR: stateless API with header-based JWT, see above
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
@@ -56,7 +65,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("*"));
+        configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
