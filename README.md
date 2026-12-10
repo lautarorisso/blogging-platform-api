@@ -220,4 +220,4 @@ src/
 
 ## License
 
-This project is open source.
+[MIT](LICENSE)
